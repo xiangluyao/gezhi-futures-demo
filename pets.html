@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>格致邮局 · 4 只像素鹦鹉邮差员 · GEZHI MAIL EXCHANGE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cn-fontsource-zpix-regular/font.css">
+<style>
+:root {
+  --bg-deep:    #050a05;
+  --bg-mid:     #0a120a;
+  --bg-pane:    #0f1c0f;
+  --bg-line:    #1a2a1a;
+  --green:      #6dd95f;
+  --green-dim:  #4ba03e;
+  --green-deep: #2a5a22;
+  --amber:      #ffaa00;
+  --amber-deep: #b07300;
+  --magenta:    #ff5fbf;
+  --magenta-deep: #aa3a86;
+  --cyan:       #5fd9ff;
+  --cyan-deep:  #1a8eb5;
+  --cream:      #d4e5c0;
+  --cream-dim:  #6e7a60;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg-deep);
+  color: var(--cream);
+  font-family: 'JetBrains Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* CRT bloom + scanlines */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+  background:
+    radial-gradient(ellipse 1400px 900px at 50% 50%, rgba(109,217,95,0.06), transparent 65%),
+    radial-gradient(ellipse 600px 400px at 20% 80%, rgba(255,170,0,0.04), transparent 60%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1001;
+  background-image: repeating-linear-gradient(
+    0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px,
+    rgba(0,20,0,0.18) 2px, rgba(0,20,0,0.18) 3px
+  );
+}
+
+/* ============ WINDOW BAR ============ */
+.win-bar {
+  background: var(--green-deep);
+  color: var(--green);
+  padding: 6px 18px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--green-dim);
+  z-index: 5;
+  position: relative;
+}
+.win-dots { display: flex; gap: 5px; }
+.win-dots span {
+  width: 11px; height: 11px; display: block;
+  border: 1px solid currentColor;
+}
+.win-dots .x { color: var(--magenta); background: var(--magenta); }
+.win-dots .min { color: var(--amber); background: var(--amber); }
+.win-dots .max { color: var(--green); background: var(--green); }
+.win-title {
+  flex: 1; text-align: center;
+  color: var(--cream);
+}
+.win-title .green { color: var(--green); }
+.win-title .amber { color: var(--amber); }
+.win-meta {
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  color: var(--cream-dim);
+  letter-spacing: 0.05em;
+}
+
+/* ============ TICKER ============ */
+.ticker {
+  background: var(--bg-mid);
+  color: var(--cream-dim);
+  padding: 6px 18px;
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--green-deep);
+  z-index: 4;
+  position: relative;
+}
+.ticker .mark { color: var(--green); font-weight: 700; }
+.ticker .dot {
+  display: inline-block; width: 7px; height: 7px;
+  background: var(--amber);
+  margin-right: 4px;
+  animation: pulse 1.4s infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.ticker-time { margin-left: auto; color: var(--amber); }
+.ticker-stat { color: var(--green); }
+
+/* ============ STAGE ============ */
+.stage {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+.stage-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  color: var(--amber);
+  letter-spacing: 0.18em;
+  margin-bottom: 6px;
+  text-shadow: 0 0 6px rgba(255,170,0,0.4);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stage-title::before { content: "▶"; color: var(--green); }
+.stage-subtitle {
+  font-family: 'Zpix', 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: none; font-smooth: never;
+  font-size: 16px;
+  color: var(--cream-dim);
+  margin-bottom: 18px;
+}
+
+/* ============ SKY · floating signals ============ */
+.sky {
+  position: relative;
+  height: 80px;
+  background: var(--bg-pane);
+  border: 1px solid var(--green-deep);
+  border-bottom: none;
+  overflow: hidden;
+}
+.sky-label {
+  position: absolute;
+  top: 8px; left: 14px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  color: var(--cyan);
+  letter-spacing: 0.1em;
+  z-index: 2;
+}
+.sky-feed {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  animation: drift 60s linear infinite;
+  font-family: 'VT323', monospace;
+  font-size: 17px;
+  color: var(--cream);
+  letter-spacing: 0.04em;
+}
+.sky-feed span {
+  display: inline-block;
+  margin: 0 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--green-deep);
+  background: var(--bg-deep);
+}
+.sky-feed .pink { color: var(--magenta); border-color: var(--magenta-deep); }
+.sky-feed .amber { color: var(--amber); border-color: var(--amber-deep); }
+.sky-feed .cyan { color: var(--cyan); border-color: var(--cyan-deep); }
+.sky-feed .green { color: var(--green); border-color: var(--green-deep); }
+@keyframes drift {
+  from { transform: translate(0, -50%); }
+  to   { transform: translate(-50%, -50%); }
+}
+
+/* ============ PERCH ROW ============ */
+.perch-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  background: var(--bg-pane);
+  border: 1px solid var(--green-deep);
+  border-top: 1px solid var(--green-deep);
+  position: relative;
+}
+.perch {
+  position: relative;
+  padding: 24px 18px 22px;
+  border-right: 1px dashed var(--green-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.perch:last-child { border-right: none; }
+.perch::before {
+  /* corner bracket */
+  content: ""; position: absolute; top: 4px; left: 4px;
+  width: 8px; height: 8px;
+  border-top: 2px solid var(--green-deep);
+  border-left: 2px solid var(--green-deep);
+}
+.perch::after {
+  content: ""; position: absolute; bottom: 4px; right: 4px;
+  width: 8px; height: 8px;
+  border-bottom: 2px solid var(--green-deep);
+  border-right: 2px solid var(--green-deep);
+}
+.perch.active { background: rgba(109,217,95,0.04); }
+.perch.active::before, .perch.active::after { border-color: var(--amber); }
+
+.perch-role {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--cream-dim);
+  margin-bottom: 4px;
+}
+.perch.scout .perch-role { color: var(--magenta); }
+.perch.post  .perch-role { color: var(--green); }
+.perch.insp  .perch-role { color: var(--cyan); }
+.perch.scribe .perch-role { color: var(--amber); }
+
+.perch-name {
+  font-family: 'Zpix', 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: none; font-smooth: never;
+  font-size: 22px;
+  color: var(--cream);
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.parrot-stage {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.parrot {
+  width: 96px; height: 96px;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8));
+  animation: bob 2.4s ease-in-out infinite;
+}
+.perch.active .parrot { animation: bob 0.6s ease-in-out infinite, glow 1.5s ease-in-out infinite; }
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes glow {
+  0%, 100% { filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8)) drop-shadow(0 0 8px rgba(109,217,95,0.6)); }
+  50%      { filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8)) drop-shadow(0 0 16px rgba(255,170,0,0.7)); }
+}
+
+.perch-bar {
+  width: 70%;
+  height: 3px;
+  background: var(--bg-deep);
+  border: 1px solid var(--cream-dim);
+  margin: 8px 0;
+  position: relative;
+  overflow: hidden;
+}
+.perch-bar::before {
+  content: ""; position: absolute; top: 0; left: 0; bottom: 0;
+  background: var(--green);
+  width: 35%;
+  transition: width 0.4s ease;
+}
+.perch.active .perch-bar::before {
+  background: var(--amber);
+  width: 100%;
+  animation: barFill 1.2s ease-out;
+}
+@keyframes barFill {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+.perch-status {
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  color: var(--cream-dim);
+  letter-spacing: 0.04em;
+  text-align: center;
+  min-height: 22px;
+  margin-top: 2px;
+}
+.perch.active .perch-status { color: var(--amber); }
+
+.perch-counter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--green);
+  margin-top: 4px;
+  letter-spacing: 0.05em;
+}
+
+/* perch base / wood texture */
+.perch-base {
+  width: 80%;
+  height: 6px;
+  background: linear-gradient(180deg, var(--green-deep), var(--bg-mid));
+  border-bottom: 1px solid var(--bg-deep);
+  margin-top: 2px;
+  position: relative;
+}
+.perch-base::before {
+  content: ""; position: absolute; top: 6px; left: 50%;
+  width: 2px; height: 14px;
+  background: var(--green-deep);
+  transform: translateX(-50%);
+}
+
+/* envelope flying between perches */
+.envelope-rail {
+  position: absolute;
+  top: 65%;
+  left: 0; right: 0;
+  height: 1px;
+  pointer-events: none;
+  z-index: 3;
+}
+.envelope {
+  position: absolute;
+  top: -10px;
+  width: 24px;
+  height: 18px;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.7));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.envelope.show { opacity: 1; }
+.envelope.fly-1-2 { animation: envFly12 1.6s ease-in-out forwards; }
+.envelope.fly-2-3 { animation: envFly23 1.6s ease-in-out forwards; }
+.envelope.fly-3-2 { animation: envFly32 1.6s ease-in-out forwards; }
+.envelope.fly-2-4 { animation: envFly24 1.6s ease-in-out forwards; }
+.envelope.fly-out { animation: envOut  1.6s ease-in-out forwards; }
+@keyframes envFly12 { from { left: 12.5%; transform: translateY(0); } 50% { transform: translateY(-30px); } to { left: 37.5%; transform: translateY(0); } }
+@keyframes envFly23 { from { left: 37.5%; transform: translateY(0); } 50% { transform: translateY(-30px); } to { left: 62.5%; transform: translateY(0); } }
+@keyframes envFly32 { from { left: 62.5%; transform: translateY(0); } 50% { transform: translateY(-30px); } to { left: 37.5%; transform: translateY(0); } }
+@keyframes envFly24 { from { left: 37.5%; transform: translateY(0); } 50% { transform: translateY(-30px); } to { left: 87.5%; transform: translateY(0); } }
+@keyframes envOut   { from { left: 87.5%; opacity: 1; } to { left: 110%; opacity: 0; } }
+
+/* ============ ACTIVITY LOG ============ */
+.activity-log {
+  margin-top: 18px;
+  background: var(--bg-pane);
+  border: 1px solid var(--green-deep);
+  box-shadow: 3px 3px 0 var(--green-deep);
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  height: 144px;
+  overflow: hidden;
+  position: relative;
+}
+.activity-log-header {
+  background: var(--bg-mid);
+  padding: 6px 14px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--green);
+  letter-spacing: 0.12em;
+  border-bottom: 1px solid var(--green-deep);
+  display: flex;
+  justify-content: space-between;
+}
+.activity-log-body {
+  padding: 8px 14px;
+  height: calc(100% - 26px);
+  overflow-y: hidden;
+}
+.log-line {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin-bottom: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.log-line .ts { color: var(--green-dim); flex-shrink: 0; }
+.log-line .who { font-family: 'Press Start 2P', monospace; font-size: 8px; letter-spacing: 0.08em; flex-shrink: 0; }
+.log-line .who.scout { color: var(--magenta); }
+.log-line .who.post  { color: var(--green); }
+.log-line .who.insp  { color: var(--cyan); }
+.log-line .who.scribe { color: var(--amber); }
+.log-line .msg {
+  font-family: 'Zpix', 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: none; font-smooth: never;
+  font-size: 13px;
+  color: var(--cream);
+}
+.log-line .msg .em { color: var(--amber); }
+.log-line .msg .em2 { color: var(--cyan); }
+
+/* ============ MAILBOX ============ */
+.mailbox {
+  margin-top: 18px;
+  background: var(--bg-pane);
+  border: 2px solid var(--amber);
+  box-shadow: 4px 4px 0 var(--amber-deep);
+  padding: 18px 22px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 24px;
+  align-items: center;
+}
+.mailbox::before {
+  content: "/* USER MAILBOX */";
+  position: absolute;
+  top: -10px; left: 16px;
+  background: var(--bg-deep);
+  padding: 0 8px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+.mailbox-icon {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.7));
+}
+.mailbox-info { display: flex; flex-direction: column; gap: 4px; }
+.mailbox-title {
+  font-family: 'Zpix', sans-serif;
+  -webkit-font-smoothing: none; font-smooth: never;
+  font-size: 18px;
+  color: var(--cream);
+  font-weight: 700;
+}
+.mailbox-sub {
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  color: var(--cream-dim);
+  letter-spacing: 0.04em;
+}
+.mailbox-letters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 280px;
+}
+.letter {
+  width: 28px;
+  height: 22px;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.7));
+  animation: letterDrop 0.4s ease-out backwards;
+}
+@keyframes letterDrop {
+  from { transform: translateY(-20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.mailbox-stats {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--green);
+  text-align: right;
+  white-space: nowrap;
+}
+.mailbox-stats .num {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 22px;
+  color: var(--amber);
+  display: block;
+  margin-bottom: 4px;
+  text-shadow: 0 0 8px rgba(255,170,0,0.5);
+}
+
+/* ============ STATUS BAR ============ */
+.status-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--green-deep);
+  color: var(--green);
+  padding: 7px 18px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--green-dim);
+  z-index: 50;
+}
+.status-bar .live::before {
+  content: "■"; color: var(--green);
+  margin-right: 6px;
+  animation: pulse 1.2s infinite;
+}
+.status-keys { display: flex; gap: 6px; }
+.status-keys span {
+  background: var(--bg-deep);
+  border: 1px solid var(--green);
+  padding: 1px 6px;
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  color: var(--green);
+}
+
+/* ============ ASCII FRAME ============ */
+.ascii {
+  font-family: 'VT323', monospace;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--green-deep);
+  white-space: pre;
+  margin: 8px 0 14px;
+  letter-spacing: 0;
+}
+.ascii .green { color: var(--green); }
+.ascii .dim { color: var(--cream-dim); }
+
+@media (max-width: 920px) {
+  .perch-row { grid-template-columns: 1fr 1fr; }
+  .stage { padding: 18px 14px; }
+  .mailbox { grid-template-columns: 1fr; text-align: center; }
+  .mailbox-letters { justify-content: center; max-width: none; }
+  .mailbox-stats { text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ SVG SPRITES — 4 PIXEL PARROTS ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- ====== 观察员 SCOUT · magenta · explorer cap + binoculars ====== -->
+    <symbol id="parrot-scout" viewBox="0 0 32 32" shape-rendering="crispEdges">
+      <!-- explorer cap brim -->
+      <rect x="6" y="5" width="14" height="1" fill="#aa3a86"/>
+      <rect x="5" y="6" width="16" height="1" fill="#aa3a86"/>
+      <!-- cap body -->
+      <rect x="8" y="3" width="10" height="3" fill="#ff5fbf"/>
+      <rect x="9" y="2" width="8" height="1" fill="#ff5fbf"/>
+      <!-- cap stripe -->
+      <rect x="8" y="4" width="10" height="1" fill="#aa3a86"/>
+      <!-- head -->
+      <rect x="8" y="7" width="11" height="1" fill="#ff5fbf"/>
+      <rect x="7" y="8" width="13" height="4" fill="#ff5fbf"/>
+      <!-- cheek highlight -->
+      <rect x="8" y="9" width="2" height="2" fill="#ffaadf"/>
+      <!-- eye -->
+      <rect x="11" y="9" width="2" height="2" fill="#050a05"/>
+      <rect x="11" y="9" width="1" height="1" fill="#d4e5c0"/>
+      <!-- beak -->
+      <rect x="18" y="9" width="3" height="2" fill="#ffaa00"/>
+      <rect x="20" y="10" width="2" height="2" fill="#ffaa00"/>
+      <rect x="19" y="10" width="3" height="1" fill="#b07300"/>
+      <!-- neck -->
+      <rect x="9" y="12" width="9" height="1" fill="#ff5fbf"/>
+      <!-- body -->
+      <rect x="7" y="13" width="13" height="6" fill="#ff5fbf"/>
+      <!-- belly -->
+      <rect x="9" y="15" width="9" height="3" fill="#ffaadf"/>
+      <!-- wing -->
+      <rect x="14" y="14" width="6" height="4" fill="#aa3a86"/>
+      <rect x="15" y="13" width="4" height="1" fill="#aa3a86"/>
+      <!-- tail -->
+      <rect x="6" y="14" width="2" height="3" fill="#aa3a86"/>
+      <rect x="5" y="15" width="2" height="2" fill="#aa3a86"/>
+      <!-- legs -->
+      <rect x="10" y="19" width="2" height="3" fill="#ffaa00"/>
+      <rect x="14" y="19" width="2" height="3" fill="#ffaa00"/>
+      <!-- feet -->
+      <rect x="9" y="22" width="4" height="1" fill="#b07300"/>
+      <rect x="13" y="22" width="4" height="1" fill="#b07300"/>
+      <!-- binoculars hanging -->
+      <rect x="11" y="14" width="2" height="2" fill="#050a05"/>
+      <rect x="12" y="13" width="2" height="3" fill="#050a05"/>
+      <rect x="11" y="14" width="1" height="1" fill="#5fd9ff"/>
+      <rect x="13" y="14" width="1" height="1" fill="#5fd9ff"/>
+    </symbol>
+
+    <!-- ====== 编排员 POSTMASTER · green · postal cap with stamp wing ====== -->
+    <symbol id="parrot-post" viewBox="0 0 32 32" shape-rendering="crispEdges">
+      <!-- postal cap brim -->
+      <rect x="6" y="5" width="14" height="1" fill="#2a5a22"/>
+      <rect x="5" y="6" width="16" height="1" fill="#2a5a22"/>
+      <!-- cap body (pillbox style) -->
+      <rect x="8" y="3" width="10" height="3" fill="#6dd95f"/>
+      <rect x="9" y="2" width="8" height="1" fill="#6dd95f"/>
+      <!-- cap badge -->
+      <rect x="12" y="3" width="2" height="2" fill="#ffaa00"/>
+      <!-- head -->
+      <rect x="8" y="7" width="11" height="1" fill="#6dd95f"/>
+      <rect x="7" y="8" width="13" height="4" fill="#6dd95f"/>
+      <!-- cheek -->
+      <rect x="8" y="9" width="2" height="2" fill="#a4e89c"/>
+      <!-- eye -->
+      <rect x="11" y="9" width="2" height="2" fill="#050a05"/>
+      <rect x="11" y="9" width="1" height="1" fill="#d4e5c0"/>
+      <!-- beak -->
+      <rect x="18" y="9" width="3" height="2" fill="#ffaa00"/>
+      <rect x="20" y="10" width="2" height="2" fill="#ffaa00"/>
+      <rect x="19" y="10" width="3" height="1" fill="#b07300"/>
+      <!-- neck -->
+      <rect x="9" y="12" width="9" height="1" fill="#6dd95f"/>
+      <!-- body -->
+      <rect x="7" y="13" width="13" height="6" fill="#6dd95f"/>
+      <!-- belly -->
+      <rect x="9" y="15" width="9" height="3" fill="#a4e89c"/>
+      <!-- wing with STAMP imprint -->
+      <rect x="14" y="14" width="6" height="4" fill="#2a5a22"/>
+      <rect x="15" y="13" width="4" height="1" fill="#2a5a22"/>
+      <!-- stamp on wing (postal cancellation) -->
+      <rect x="15" y="15" width="4" height="2" fill="#ffaa00"/>
+      <rect x="16" y="15" width="2" height="1" fill="#050a05"/>
+      <rect x="15" y="16" width="1" height="1" fill="#050a05"/>
+      <rect x="18" y="16" width="1" height="1" fill="#050a05"/>
+      <!-- tail -->
+      <rect x="6" y="14" width="2" height="3" fill="#2a5a22"/>
+      <rect x="5" y="15" width="2" height="2" fill="#2a5a22"/>
+      <!-- legs -->
+      <rect x="10" y="19" width="2" height="3" fill="#ffaa00"/>
+      <rect x="14" y="19" width="2" height="3" fill="#ffaa00"/>
+      <!-- feet -->
+      <rect x="9" y="22" width="4" height="1" fill="#b07300"/>
+      <rect x="13" y="22" width="4" height="1" fill="#b07300"/>
+    </symbol>
+
+    <!-- ====== 查证员 INSPECTOR · cyan · round glasses + magnifier ====== -->
+    <symbol id="parrot-insp" viewBox="0 0 32 32" shape-rendering="crispEdges">
+      <!-- crest feathers -->
+      <rect x="9" y="2" width="2" height="2" fill="#5fd9ff"/>
+      <rect x="13" y="2" width="2" height="3" fill="#5fd9ff"/>
+      <rect x="17" y="2" width="2" height="2" fill="#5fd9ff"/>
+      <!-- head -->
+      <rect x="8" y="4" width="11" height="2" fill="#5fd9ff"/>
+      <rect x="7" y="6" width="13" height="6" fill="#5fd9ff"/>
+      <!-- cheek -->
+      <rect x="8" y="9" width="2" height="2" fill="#a8e7ff"/>
+      <!-- glasses frames (round, dual lenses) -->
+      <rect x="9" y="7" width="4" height="4" fill="#050a05"/>
+      <rect x="10" y="8" width="2" height="2" fill="#d4e5c0"/>
+      <rect x="13" y="8" width="1" height="1" fill="#050a05"/>
+      <rect x="14" y="7" width="4" height="4" fill="#050a05"/>
+      <rect x="15" y="8" width="2" height="2" fill="#d4e5c0"/>
+      <!-- eye glints inside glasses -->
+      <rect x="10" y="8" width="1" height="1" fill="#5fd9ff"/>
+      <rect x="15" y="8" width="1" height="1" fill="#5fd9ff"/>
+      <!-- beak -->
+      <rect x="18" y="9" width="3" height="2" fill="#ffaa00"/>
+      <rect x="20" y="10" width="2" height="2" fill="#ffaa00"/>
+      <rect x="19" y="10" width="3" height="1" fill="#b07300"/>
+      <!-- neck -->
+      <rect x="9" y="12" width="9" height="1" fill="#5fd9ff"/>
+      <!-- body -->
+      <rect x="7" y="13" width="13" height="6" fill="#5fd9ff"/>
+      <!-- belly -->
+      <rect x="9" y="15" width="9" height="3" fill="#a8e7ff"/>
+      <!-- wing -->
+      <rect x="14" y="14" width="6" height="4" fill="#1a8eb5"/>
+      <rect x="15" y="13" width="4" height="1" fill="#1a8eb5"/>
+      <!-- magnifier hanging from beak/wing area -->
+      <rect x="20" y="13" width="3" height="3" fill="#050a05"/>
+      <rect x="21" y="14" width="2" height="2" fill="#5fd9ff"/>
+      <rect x="23" y="15" width="2" height="3" fill="#050a05"/>
+      <rect x="24" y="17" width="2" height="2" fill="#050a05"/>
+      <!-- tail -->
+      <rect x="6" y="14" width="2" height="3" fill="#1a8eb5"/>
+      <rect x="5" y="15" width="2" height="2" fill="#1a8eb5"/>
+      <!-- legs -->
+      <rect x="10" y="19" width="2" height="3" fill="#ffaa00"/>
+      <rect x="14" y="19" width="2" height="3" fill="#ffaa00"/>
+      <!-- feet -->
+      <rect x="9" y="22" width="4" height="1" fill="#b07300"/>
+      <rect x="13" y="22" width="4" height="1" fill="#b07300"/>
+    </symbol>
+
+    <!-- ====== 报告员 SCRIBE · amber · quill feather + scroll ====== -->
+    <symbol id="parrot-scribe" viewBox="0 0 32 32" shape-rendering="crispEdges">
+      <!-- quill feather behind head, tilted -->
+      <rect x="20" y="2" width="2" height="1" fill="#d4e5c0"/>
+      <rect x="19" y="3" width="3" height="1" fill="#d4e5c0"/>
+      <rect x="18" y="4" width="3" height="1" fill="#d4e5c0"/>
+      <rect x="17" y="5" width="3" height="1" fill="#d4e5c0"/>
+      <rect x="16" y="6" width="2" height="1" fill="#d4e5c0"/>
+      <!-- feather spine (darker) -->
+      <rect x="21" y="3" width="1" height="1" fill="#6e7a60"/>
+      <rect x="20" y="4" width="1" height="1" fill="#6e7a60"/>
+      <rect x="19" y="5" width="1" height="1" fill="#6e7a60"/>
+      <!-- crest -->
+      <rect x="11" y="3" width="2" height="2" fill="#ffaa00"/>
+      <rect x="13" y="2" width="2" height="3" fill="#ffaa00"/>
+      <!-- head -->
+      <rect x="8" y="5" width="11" height="2" fill="#ffaa00"/>
+      <rect x="7" y="7" width="13" height="5" fill="#ffaa00"/>
+      <!-- cheek highlight -->
+      <rect x="8" y="9" width="2" height="2" fill="#ffd25a"/>
+      <!-- eye -->
+      <rect x="11" y="9" width="2" height="2" fill="#050a05"/>
+      <rect x="11" y="9" width="1" height="1" fill="#d4e5c0"/>
+      <!-- beak (stronger amber tone) -->
+      <rect x="18" y="9" width="3" height="2" fill="#b07300"/>
+      <rect x="20" y="10" width="2" height="2" fill="#b07300"/>
+      <rect x="19" y="10" width="3" height="1" fill="#6e4a00"/>
+      <!-- neck -->
+      <rect x="9" y="12" width="9" height="1" fill="#ffaa00"/>
+      <!-- body -->
+      <rect x="7" y="13" width="13" height="6" fill="#ffaa00"/>
+      <!-- belly -->
+      <rect x="9" y="15" width="9" height="3" fill="#ffd25a"/>
+      <!-- wing -->
+      <rect x="14" y="14" width="6" height="4" fill="#b07300"/>
+      <rect x="15" y="13" width="4" height="1" fill="#b07300"/>
+      <!-- scroll under wing (rolled paper) -->
+      <rect x="3" y="16" width="6" height="3" fill="#d4e5c0"/>
+      <rect x="3" y="15" width="1" height="5" fill="#6e7a60"/>
+      <rect x="9" y="15" width="1" height="5" fill="#6e7a60"/>
+      <rect x="4" y="17" width="4" height="1" fill="#6e7a60"/>
+      <!-- tail -->
+      <rect x="6" y="14" width="2" height="3" fill="#b07300"/>
+      <rect x="5" y="15" width="2" height="2" fill="#b07300"/>
+      <!-- legs -->
+      <rect x="10" y="19" width="2" height="3" fill="#6e4a00"/>
+      <rect x="14" y="19" width="2" height="3" fill="#6e4a00"/>
+      <!-- feet -->
+      <rect x="9" y="22" width="4" height="1" fill="#3d2900"/>
+      <rect x="13" y="22" width="4" height="1" fill="#3d2900"/>
+    </symbol>
+
+    <!-- ====== ENVELOPE (24x18) ====== -->
+    <symbol id="envelope" viewBox="0 0 24 18" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="24" height="18" fill="#d4e5c0"/>
+      <rect x="0" y="0" width="24" height="1" fill="#6e7a60"/>
+      <rect x="0" y="17" width="24" height="1" fill="#6e7a60"/>
+      <rect x="0" y="0" width="1" height="18" fill="#6e7a60"/>
+      <rect x="23" y="0" width="1" height="18" fill="#6e7a60"/>
+      <!-- envelope flap -->
+      <rect x="2" y="1" width="20" height="1" fill="#a4b88a"/>
+      <rect x="3" y="2" width="18" height="1" fill="#a4b88a"/>
+      <rect x="5" y="3" width="14" height="1" fill="#a4b88a"/>
+      <rect x="7" y="4" width="10" height="1" fill="#a4b88a"/>
+      <rect x="9" y="5" width="6" height="1" fill="#a4b88a"/>
+      <rect x="11" y="6" width="2" height="1" fill="#a4b88a"/>
+      <!-- wax seal -->
+      <rect x="10" y="11" width="4" height="3" fill="#ff5fbf"/>
+      <rect x="11" y="10" width="2" height="1" fill="#ff5fbf"/>
+      <rect x="11" y="14" width="2" height="1" fill="#ff5fbf"/>
+      <rect x="11" y="11" width="1" height="1" fill="#aa3a86"/>
+    </symbol>
+
+    <!-- ====== ENVELOPE STAMPED (postmaster has marked it) ====== -->
+    <symbol id="envelope-stamped" viewBox="0 0 24 18" shape-rendering="crispEdges">
+      <rect x="0" y="0" width="24" height="18" fill="#d4e5c0"/>
+      <rect x="0" y="0" width="24" height="1" fill="#6e7a60"/>
+      <rect x="0" y="17" width="24" height="1" fill="#6e7a60"/>
+      <rect x="0" y="0" width="1" height="18" fill="#6e7a60"/>
+      <rect x="23" y="0" width="1" height="18" fill="#6e7a60"/>
+      <rect x="2" y="1" width="20" height="1" fill="#a4b88a"/>
+      <rect x="3" y="2" width="18" height="1" fill="#a4b88a"/>
+      <rect x="5" y="3" width="14" height="1" fill="#a4b88a"/>
+      <rect x="7" y="4" width="10" height="1" fill="#a4b88a"/>
+      <!-- 假设 stamp -->
+      <rect x="3" y="9" width="9" height="6" fill="none" stroke="#ffaa00" stroke-width="0.5"/>
+      <rect x="4" y="10" width="7" height="4" fill="#ffaa00" opacity="0.3"/>
+      <rect x="5" y="11" width="1" height="2" fill="#ffaa00"/>
+      <rect x="7" y="11" width="1" height="2" fill="#ffaa00"/>
+      <rect x="9" y="11" width="1" height="2" fill="#ffaa00"/>
+      <!-- wax seal -->
+      <rect x="16" y="11" width="4" height="3" fill="#6dd95f"/>
+      <rect x="17" y="10" width="2" height="1" fill="#6dd95f"/>
+      <rect x="17" y="14" width="2" height="1" fill="#6dd95f"/>
+    </symbol>
+
+    <!-- ====== SCROLL (final lead 底牌) ====== -->
+    <symbol id="scroll" viewBox="0 0 28 22" shape-rendering="crispEdges">
+      <rect x="2" y="3" width="24" height="16" fill="#d4e5c0"/>
+      <rect x="2" y="3" width="24" height="1" fill="#a4b88a"/>
+      <rect x="2" y="18" width="24" height="1" fill="#a4b88a"/>
+      <!-- scroll roller ends -->
+      <rect x="0" y="2" width="3" height="18" fill="#6e7a60"/>
+      <rect x="25" y="2" width="3" height="18" fill="#6e7a60"/>
+      <rect x="0" y="1" width="3" height="1" fill="#3d2900"/>
+      <rect x="25" y="1" width="3" height="1" fill="#3d2900"/>
+      <!-- text lines -->
+      <rect x="5" y="6" width="14" height="1" fill="#6e7a60"/>
+      <rect x="5" y="9" width="18" height="1" fill="#6e7a60"/>
+      <rect x="5" y="11" width="16" height="1" fill="#6e7a60"/>
+      <rect x="5" y="13" width="18" height="1" fill="#6e7a60"/>
+      <!-- amber seal at top -->
+      <rect x="20" y="5" width="3" height="3" fill="#ffaa00"/>
+    </symbol>
+
+    <!-- ====== MAILBOX ICON ====== -->
+    <symbol id="mailbox" viewBox="0 0 32 32" shape-rendering="crispEdges">
+      <!-- post -->
+      <rect x="14" y="20" width="4" height="11" fill="#6e7a60"/>
+      <rect x="13" y="29" width="6" height="2" fill="#3d2900"/>
+      <!-- box body -->
+      <rect x="6" y="6" width="20" height="14" fill="#ff5fbf"/>
+      <rect x="6" y="6" width="20" height="2" fill="#aa3a86"/>
+      <rect x="6" y="18" width="20" height="2" fill="#aa3a86"/>
+      <!-- slot -->
+      <rect x="10" y="10" width="12" height="2" fill="#050a05"/>
+      <rect x="10" y="9" width="12" height="1" fill="#aa3a86"/>
+      <!-- door handle -->
+      <rect x="20" y="14" width="3" height="2" fill="#ffaa00"/>
+      <!-- flag -->
+      <rect x="26" y="9" width="1" height="6" fill="#3d2900"/>
+      <rect x="27" y="9" width="3" height="3" fill="#ffaa00"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="win-bar">
+  <div class="win-dots"><span class="x"></span><span class="min"></span><span class="max"></span></div>
+  <div class="win-title"><span class="green">▣</span> &nbsp; GEZHI-PETS.exe — <span class="amber">4 PARROT POSTMEN</span> · LIVE ON YOUR DESKTOP</div>
+  <div class="win-meta">v1 · 2026.05 · HK</div>
+</header>
+
+<div class="ticker">
+  <span class="mark">▣ GZ · MAIL EXCHANGE</span>
+  <span style="color:var(--green-deep)">·</span>
+  <span><span class="dot"></span>4 PARROTS ACTIVE</span>
+  <span style="color:var(--green-deep)">·</span>
+  <span class="ticker-stat">SIGNALS / HR <span style="color:var(--amber)" id="sig-rate">128</span></span>
+  <span style="color:var(--green-deep)">·</span>
+  <span class="ticker-stat">LEADS DELIVERED <span style="color:var(--amber)" id="lead-count">0</span></span>
+  <span class="ticker-time" id="time-display">10:53:49 HKT</span>
+</div>
+
+<main class="stage">
+
+  <div class="stage-title">GEZHI 邮局 · 4 鹦鹉邮差员的工作流</div>
+  <div class="stage-subtitle">观察员扫信号 → 编排员盖章 → 查证员核验 → 报告员落底牌 · 全过程动起来 · 信封在飞 · 邮箱在收</div>
+
+<div class="ascii">┌──────────────────────────────────────────────────────────────────────────────┐
+│ <span class="green">G E Z H I   M A I L   E X C H A N G E</span>     <span class="dim">· 4 pixel parrots / live workflow ·</span>     │
+└──────────────────────────────────────────────────────────────────────────────┘</div>
+
+  <!-- ==== SKY · floating signals ==== -->
+  <div class="sky">
+    <div class="sky-label">▶ OPEN WEB · INCOMING SIGNALS</div>
+    <div class="sky-feed">
+      <span class="pink">📰 r/SaaS · "anyone made a tool for X?"</span>
+      <span class="amber">🔥 GitHub trending · gezhi-runtime +50★</span>
+      <span class="cyan">💬 微博热搜 · 沪铜涨停</span>
+      <span class="green">🍃 Substack · "AI agents weekly"</span>
+      <span class="pink">📰 r/programming · OSS maintainer pain</span>
+      <span class="amber">⚡ HN front · Profound launches</span>
+      <span class="cyan">💬 小红书 · 跨境选品</span>
+      <span class="green">🍃 LME 注销仓单 50725 吨</span>
+      <span class="pink">📰 r/SaaS · "anyone made a tool for X?"</span>
+      <span class="amber">🔥 GitHub trending · gezhi-runtime +50★</span>
+      <span class="cyan">💬 微博热搜 · 沪铜涨停</span>
+      <span class="green">🍃 Substack · "AI agents weekly"</span>
+    </div>
+  </div>
+
+  <!-- ==== PERCH ROW · 4 parrots ==== -->
+  <div class="perch-row" id="perch-row">
+
+    <div class="perch scout" id="perch-1">
+      <div class="perch-role">★ RED · SCOUT</div>
+      <div class="perch-name">观察员</div>
+      <div class="parrot-stage"><svg class="parrot"><use href="#parrot-scout"/></svg></div>
+      <div class="perch-base"></div>
+      <div class="perch-bar"></div>
+      <div class="perch-status" id="status-1">scanning open web…</div>
+      <div class="perch-counter">EVI <span id="cnt-1">0</span></div>
+    </div>
+
+    <div class="perch post" id="perch-2">
+      <div class="perch-role">★ BLUE · POSTMASTER</div>
+      <div class="perch-name">编排员</div>
+      <div class="parrot-stage"><svg class="parrot"><use href="#parrot-post"/></svg></div>
+      <div class="perch-base"></div>
+      <div class="perch-bar"></div>
+      <div class="perch-status" id="status-2">awaiting candidates</div>
+      <div class="perch-counter">QUEUE <span id="cnt-2">0</span></div>
+    </div>
+
+    <div class="perch insp" id="perch-3">
+      <div class="perch-role">★ BLUE · INSPECTOR</div>
+      <div class="perch-name">查证员</div>
+      <div class="parrot-stage"><svg class="parrot"><use href="#parrot-insp"/></svg></div>
+      <div class="perch-base"></div>
+      <div class="perch-bar"></div>
+      <div class="perch-status" id="status-3">red-blue loop · idle</div>
+      <div class="perch-counter">REBUTTALS <span id="cnt-3">0</span></div>
+    </div>
+
+    <div class="perch scribe" id="perch-4">
+      <div class="perch-role">★ BLUE · SCRIBE</div>
+      <div class="perch-name">报告员</div>
+      <div class="parrot-stage"><svg class="parrot"><use href="#parrot-scribe"/></svg></div>
+      <div class="perch-base"></div>
+      <div class="perch-bar"></div>
+      <div class="perch-status" id="status-4">scroll ready</div>
+      <div class="perch-counter">SCROLLS <span id="cnt-4">0</span></div>
+    </div>
+
+    <!-- envelope rail (overlays the row) -->
+    <div class="envelope-rail">
+      <svg class="envelope" id="env-a"><use href="#envelope"/></svg>
+      <svg class="envelope" id="env-b"><use href="#envelope-stamped"/></svg>
+    </div>
+  </div>
+
+  <!-- ==== ACTIVITY LOG ==== -->
+  <div class="activity-log">
+    <div class="activity-log-header">
+      <span>▶ ACTIVITY.log · LIVE TAIL</span>
+      <span style="color:var(--cream-dim)">last 6 events</span>
+    </div>
+    <div class="activity-log-body" id="log-body">
+      <div class="log-line"><span class="ts">[--:--:--]</span><span class="who scout">SCOUT </span><span class="msg">— booting · awaiting first signal…</span></div>
+    </div>
+  </div>
+
+  <!-- ==== USER MAILBOX ==== -->
+  <div class="mailbox">
+    <svg class="mailbox-icon"><use href="#mailbox"/></svg>
+    <div class="mailbox-info">
+      <div class="mailbox-title">USER MAILBOX · 你的桌面收件箱</div>
+      <div class="mailbox-sub">每完成一轮红蓝循环 · 一份带证据的「底牌」落到这里</div>
+      <div class="mailbox-letters" id="mailbox-letters"></div>
+    </div>
+    <div class="mailbox-stats">
+      <span class="num" id="lead-num">0</span>
+      <span>LEADS</span><br>
+      <span style="color:var(--cream-dim)">since boot</span>
+    </div>
+  </div>
+
+</main>
+
+<footer class="status-bar">
+  <span class="live">LIVE · gezhi-pets.exe</span>
+  <span style="color:var(--cream-dim)">RED-BLUE LOOP · ALL 4 PARROTS NOMINAL</span>
+  <div class="status-keys"><span>F1</span><span>F2</span><span>SPACE</span><span>ESC</span></div>
+</footer>
+
+<script>
+// ============ Workflow simulation ============
+const STATES = ['idle', 'scout', 'post', 'insp', 'scribe', 'mailbox'];
+const STATUSES = {
+  scout: {
+    1: ['flying out · scanning Reddit…', 'pecked at r/SaaS post', 'sniffing Substack…', 'caught a signal!'],
+    2: 'awaiting candidates',
+    3: 'red-blue loop · idle',
+    4: 'scroll ready',
+  },
+  post: {
+    1: 'returned · resting',
+    2: ['stamping 假设…', 'routing to inspector', 'priority HIGH'],
+    3: 'red-blue loop · idle',
+    4: 'scroll ready',
+  },
+  insp: {
+    1: 'returned · resting',
+    2: 'queued',
+    3: ['flying out · cross-check…', 'looking for rebuttals', 'found 2 counter-signals', 'multi-source ✓'],
+    4: 'scroll ready',
+  },
+  scribe: {
+    1: 'returned · resting',
+    2: 'sealed',
+    3: 'signed ✓',
+    4: ['unrolling scroll…', 'writing 6+2+1…', 'sealing with amber wax', 'delivering to mailbox'],
+  },
+};
+
+const SIGNAL_SAMPLES = [
+  ['SCOUT ', 'scout', '扫到 r/SaaS 上有 3 个用户在求 lead-gen 工具'],
+  ['POST  ', 'post',  '盖章 · 打上「假设」标签 · 路由到 INSPECTOR'],
+  ['INSP  ', 'insp',  '反查 · 找到 2 条反驳证据 · 都不是孤立信号'],
+  ['INSP  ', 'insp',  '多源印证 → r/programming + Substack + 微博 全部对得上'],
+  ['SCRIBE', 'scribe','写底牌 · 6 证据 + 2 反驳 + 1 句结论 → 投递'],
+  ['SCOUT ', 'scout', '扫到 LME 注销仓单 50725 吨 · 创 12 年新高'],
+  ['POST  ', 'post',  '紧急 · 升级为 ACTIVE · 派给 INSPECTOR'],
+  ['INSP  ', 'insp',  '查证 · COMEX-LME 价差扩大 · 跨市场虹吸假设成立'],
+  ['SCRIBE', 'scribe','落底牌 · "沪铜异动 + 库存信号" 投递'],
+  ['SCOUT ', 'scout', '扫到 GitHub trending · gezhi-runtime +50 stars'],
+  ['POST  ', 'post',  '盖章 · 派给 INSPECTOR 验真伪'],
+  ['INSP  ', 'insp',  '签字 ✓ · 双方 consensus reached'],
+];
+
+let leadCount = 0;
+let cnts = [0, 0, 0, 0, 0]; // index 0 unused
+let logIdx = 0;
+
+const perches = [null, document.getElementById('perch-1'), document.getElementById('perch-2'), document.getElementById('perch-3'), document.getElementById('perch-4')];
+const statuses = [null, document.getElementById('status-1'), document.getElementById('status-2'), document.getElementById('status-3'), document.getElementById('status-4')];
+const counters = [null, document.getElementById('cnt-1'), document.getElementById('cnt-2'), document.getElementById('cnt-3'), document.getElementById('cnt-4')];
+const envA = document.getElementById('env-a');
+const envB = document.getElementById('env-b');
+const logBody = document.getElementById('log-body');
+const mailLetters = document.getElementById('mailbox-letters');
+const leadNum = document.getElementById('lead-num');
+const leadCountEl = document.getElementById('lead-count');
+const sigRateEl = document.getElementById('sig-rate');
+const timeDisplay = document.getElementById('time-display');
+
+function nowTs() {
+  const d = new Date();
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+function setActive(idx) {
+  perches.forEach((p, i) => { if (p) p.classList.toggle('active', i === idx); });
+}
+
+function updateStatus(stateName) {
+  for (let i = 1; i <= 4; i++) {
+    const s = STATUSES[stateName] && STATUSES[stateName][i];
+    if (Array.isArray(s)) {
+      statuses[i].textContent = s[Math.floor(Math.random() * s.length)];
+    } else if (s) {
+      statuses[i].textContent = s;
+    }
+  }
+}
+
+function flyEnvelope(env, klass) {
+  env.classList.remove('fly-1-2', 'fly-2-3', 'fly-3-2', 'fly-2-4', 'fly-out');
+  env.classList.add('show');
+  // force reflow
+  void env.offsetWidth;
+  env.classList.add(klass);
+}
+
+function hideEnvelope(env) {
+  env.classList.remove('show');
+  env.classList.remove('fly-1-2', 'fly-2-3', 'fly-3-2', 'fly-2-4', 'fly-out');
+}
+
+function appendLog(who, msg, ts) {
+  const cls = who.trim().toLowerCase().replace(/\s+/g, '');
+  const map = { scout: 'scout', post: 'post', insp: 'insp', scribe: 'scribe' };
+  const whoCls = map[cls] || 'scout';
+  const html = `<div class="log-line"><span class="ts">[${ts || nowTs()}]</span><span class="who ${whoCls}">${who}</span><span class="msg">${msg}</span></div>`;
+  logBody.insertAdjacentHTML('afterbegin', html);
+  // limit to 6 lines
+  while (logBody.children.length > 6) logBody.lastElementChild.remove();
+}
+
+function dropLetter() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'letter');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#scroll');
+  svg.appendChild(use);
+  mailLetters.appendChild(svg);
+  // limit to last 8 letters visible
+  while (mailLetters.children.length > 8) mailLetters.firstElementChild.remove();
+  leadCount++;
+  leadNum.textContent = leadCount;
+  leadCountEl.textContent = leadCount;
+}
+
+// Workflow loop
+async function runCycle() {
+  // 1. SCOUT scans
+  setActive(1);
+  updateStatus('scout');
+  cnts[1]++;
+  counters[1].textContent = cnts[1];
+  const sample = SIGNAL_SAMPLES[logIdx % SIGNAL_SAMPLES.length];
+  logIdx++;
+  appendLog(sample[0], sample[2]);
+  await sleep(1800);
+
+  // 2. SCOUT → POST (envelope flies)
+  flyEnvelope(envA, 'fly-1-2');
+  await sleep(800);
+  setActive(2);
+  updateStatus('post');
+  cnts[2]++;
+  counters[2].textContent = cnts[2];
+  await sleep(900);
+  hideEnvelope(envA);
+  const sample2 = SIGNAL_SAMPLES[logIdx % SIGNAL_SAMPLES.length];
+  logIdx++;
+  appendLog(sample2[0], sample2[2]);
+  await sleep(700);
+
+  // 3. POST stamps → INSPECTOR
+  flyEnvelope(envB, 'fly-2-3');
+  await sleep(800);
+  setActive(3);
+  updateStatus('insp');
+  cnts[3]++;
+  counters[3].textContent = cnts[3];
+  await sleep(900);
+  hideEnvelope(envB);
+  const sample3 = SIGNAL_SAMPLES[logIdx % SIGNAL_SAMPLES.length];
+  logIdx++;
+  appendLog(sample3[0], sample3[2]);
+  await sleep(700);
+
+  // 4. INSPECTOR challenges → bounces back to POST then forward to SCRIBE
+  flyEnvelope(envA, 'fly-3-2');
+  await sleep(900);
+  setActive(2);
+  await sleep(400);
+  flyEnvelope(envA, 'fly-2-4');
+  await sleep(800);
+  setActive(4);
+  updateStatus('scribe');
+  cnts[4]++;
+  counters[4].textContent = cnts[4];
+  await sleep(900);
+  hideEnvelope(envA);
+  const sample4 = SIGNAL_SAMPLES[logIdx % SIGNAL_SAMPLES.length];
+  logIdx++;
+  appendLog(sample4[0], sample4[2]);
+  await sleep(700);
+
+  // 5. SCRIBE writes scroll → mailbox
+  dropLetter();
+  appendLog('MAIL  ', '一份「底牌」已送到 USER MAILBOX · ' + sample4[2].slice(0, 28) + '…', nowTs());
+  await sleep(1400);
+
+  setActive(0);
+  updateStatus('idle');
+  await sleep(1000);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function loop() {
+  while (true) {
+    await runCycle();
+  }
+}
+
+setInterval(() => {
+  timeDisplay.textContent = nowTs() + ' HKT';
+}, 1000);
+
+setInterval(() => {
+  // jitter signals/hr
+  const v = 100 + Math.floor(Math.random() * 60);
+  sigRateEl.textContent = v;
+}, 3500);
+
+loop();
+</script>
+
+</body>
+</html>
